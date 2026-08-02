@@ -22,12 +22,14 @@ from time import sleep
 # import game stats
 from game_stats import GameStats
 
+# import button
 from button import Button
+
+# import scoreboard
+from scoreboard import Scoreboard
 
 
 # lower number bigger hit box, bigger number smaller hitbox
-
-
 def collide_shrunk(sprite1, sprite2, shrink=0.5):
     """Collision check using rects shrunk by 'shrink' fraction on each axis."""
     rect1 = sprite1.rect.inflate(-sprite1.rect.width *
@@ -67,9 +69,14 @@ class AlienInvasion:
         self.screen = pygame.display.set_mode(
             (self.original_width, self.original_height))
         # set the title of the game window.
-        pygame.display.set_caption("Alien Invasion")
-        # create an instance to store game stats
+        pygame.display.set_caption("Safe Space Invaders")
+        # load and scale the background image to screen
+        self.bg_image = pygame.image.load("images/space.jpg").convert()
+        self.bg_image = pygame.transform.scale(
+            self.bg_image, (self.settings.screen_width, self.settings.screen_height))
+        # create an instance to store game stats, and create a scoreboard
         self.stats = GameStats(self)
+        self.sb = Scoreboard(self)
         # create an instance of ship, and pass the class AlienInvasion into it as a param
         self.ship = Ship(self)
         # create an instance of bullet, and create a group
@@ -84,6 +91,7 @@ class AlienInvasion:
         """ Reset game state and start new game """
         self.settings = Settings()
         self.stats.reset_stats()
+        self.sb.prep_score()
         self.game_active = True
         self.bullets.empty()
         self.aliens.empty()
@@ -127,10 +135,17 @@ class AlienInvasion:
             self.bullets, self.aliens, True, True)
         if collisions:
             self.alien_hit.play()
+            self.stats.score += self.settings.alien_points
+            self.sb.prep_score()
+            self.sb.check_high_score()
         if not self.aliens:
             self.bullets.empty()
             self._create_fleet()
             self.settings.increase_alien_speed()
+
+            # increase level.
+            self.stats.level += 1
+            self.sb.prep_level()
 
     def _check_aliens_bottom(self):
         for alien in self.aliens.sprites():
@@ -156,7 +171,7 @@ class AlienInvasion:
         current_x, current_y = alien_width, alien_height
         # make these ints smaller for more aliens, and larger for less
         while current_y < (self.settings.screen_height - 12 * alien_height):
-            while current_x < (self.settings.screen_width - 7 * alien_width):
+            while current_x < (self.settings.screen_width - 5 * alien_width):
                 self._create_alien(current_x, current_y)
                 current_x += 2 * alien_width
             # Finished a row; reset x value, and increment y value.
@@ -221,8 +236,11 @@ class AlienInvasion:
 
     def _check_play_button(self, mouse_pos):
         if self.play_button.rect.collidepoint(mouse_pos):
-            self._start_game()
-            pygame.mouse.set_visible(False)
+            if not self.game_active:
+                self._start_game()
+                self.sb.prep_score()
+                self.sb.prep_level()
+                pygame.mouse.set_visible(False)
 
     # def _toggle_fullscreen(self):
     #     """ switch between full-screen and windowed mode """
@@ -292,12 +310,13 @@ class AlienInvasion:
         elif event.key == pygame.K_SPACE:
             self.firing = False
         elif event.key == pygame.K_RETURN:
-            self._start_game()
-            pygame.mouse.set_visible(False)
+            if not self.game_active:
+                self._start_game()
+                pygame.mouse.set_visible(False)
 
     def _update_screen(self):
         """ redraw the screen during each pass through the loop. """
-        self.screen.fill(self.settings.black_bg)
+        self.screen.blit(self.bg_image, (0, 0))
         # draw bullet, from the list of bullets
         for bullet in self.bullets.sprites():
             bullet.draw_bullet()
@@ -305,6 +324,8 @@ class AlienInvasion:
         self.ship.blitship()
         # redraw the aliens at every pass through the loop
         self.aliens.draw(self.screen)
+        # draw the score information.
+        self.sb.show_score()
         # Draw the play button if the game is inactive.
         if not self.game_active:
             self.play_button.draw_button()
