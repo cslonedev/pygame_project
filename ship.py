@@ -22,7 +22,7 @@ class Ship:
         self.x = float(self.rect.x)
         # store a float for the ship's exact vertical positon
         self.y = float(self.rect.y)
-        # Movement flag; start with a ship that's not moving
+        # Movement flag; start with a ship that's not moving  
         self.moving_right = False
         self.moving_left = False
         self.moving_up = False
