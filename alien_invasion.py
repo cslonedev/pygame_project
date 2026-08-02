@@ -92,6 +92,7 @@ class AlienInvasion:
         self.settings = Settings()
         self.stats.reset_stats()
         self.sb.prep_score()
+        self.sb.prep_level()
         self.game_active = True
         self.bullets.empty()
         self.aliens.empty()
