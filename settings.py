@@ -12,11 +12,11 @@ class Settings:
 
        # ship settings.
         self.ship_speed = 5.0
-        self.ship_limit = 0
+        self.ship_limit = 3
 
         # bullet settings
         self.bullet_speed = 3.0
-        self.bullet_width = 3
+        self.bullet_width = 300
         self.bullet_height = 15
         self.bullet_color = (230, 0, 0)
         self.bullets_allowed = 4
