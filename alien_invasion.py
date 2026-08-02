@@ -25,10 +25,32 @@ from game_stats import GameStats
 from button import Button
 
 
+# lower number bigger hit box, bigger number smaller hitbox
+
+
+def collide_shrunk(sprite1, sprite2, shrink=0.5):
+    """Collision check using rects shrunk by 'shrink' fraction on each axis."""
+    rect1 = sprite1.rect.inflate(-sprite1.rect.width *
+                                 shrink, -sprite1.rect.height * shrink)
+    rect2 = sprite2.rect.inflate(-sprite2.rect.width *
+                                 shrink, -sprite2.rect.height * shrink)
+    return rect1.colliderect(rect2)
+
+
 class AlienInvasion:
     def __init__(self):
         """ initialize pygame, settings, and screen object. """
         pygame.init()
+        # init music mixer
+        pygame.mixer.init()
+        pygame.mixer.music.load("music/8bitmusic.mp3")
+        pygame.mixer.music.set_volume(0.3)
+        pygame.mixer.music.play(-1)
+        # init sound effects
+        self.ship_fire = pygame.mixer.Sound("sounds/shipfire.mp3")
+        self.ship_fire.set_volume(0.6)
+        self.alien_hit = pygame.mixer.Sound("sounds/alienhit.mp3")
+        self.alien_hit.set_volume(0.6)
         # game is running
         self.running = True
         self.game_active = False
@@ -58,6 +80,16 @@ class AlienInvasion:
         self._create_fleet()
         self.play_button = Button(self, "Play")
 
+    def _start_game(self):
+        """ Reset game state and start new game """
+        self.settings = Settings()
+        self.stats.reset_stats()
+        self.game_active = True
+        self.bullets.empty()
+        self.aliens.empty()
+        self._create_fleet()
+        self.ship.center_ship()
+
     def _ship_hit(self):
         if self.stats.ships_left > 0:
             self.stats.ships_left -= 1
@@ -79,6 +111,7 @@ class AlienInvasion:
                 new_bullet = Bullet(self)
                 self.bullets.add(new_bullet)
                 self.last_shot_time = current_time
+                self.ship_fire.play()
 
     def _update_bullets(self):
         """ update bullets x, y POS after checking for events, but before redrawing screen """
@@ -92,6 +125,8 @@ class AlienInvasion:
     def _check_bullet_alien_collisions(self):
         collisions = pygame.sprite.groupcollide(
             self.bullets, self.aliens, True, True)
+        if collisions:
+            self.alien_hit.play()
         if not self.aliens:
             self.bullets.empty()
             self._create_fleet()
@@ -108,7 +143,7 @@ class AlienInvasion:
         self._check_fleet_edges()
         self.aliens.update()
         # check for alien-ship collisions.
-        if pygame.sprite.spritecollideany(self.ship, self.aliens):
+        if pygame.sprite.spritecollideany(self.ship, self.aliens, collided=collide_shrunk):
             self._ship_hit()
         self._check_aliens_bottom()
 
@@ -119,8 +154,9 @@ class AlienInvasion:
         alien = Alien(self)
         alien_width, alien_height = alien.rect.size
         current_x, current_y = alien_width, alien_height
-        while current_y < (self.settings.screen_height - 4 * alien_height):
-            while current_x < (self.settings.screen_width - 3 * alien_width):
+        # make these ints smaller for more aliens, and larger for less
+        while current_y < (self.settings.screen_height - 12 * alien_height):
+            while current_x < (self.settings.screen_width - 7 * alien_width):
                 self._create_alien(current_x, current_y)
                 current_x += 2 * alien_width
             # Finished a row; reset x value, and increment y value.
@@ -185,7 +221,8 @@ class AlienInvasion:
 
     def _check_play_button(self, mouse_pos):
         if self.play_button.rect.collidepoint(mouse_pos):
-            self.game_active = True
+            self._start_game()
+            pygame.mouse.set_visible(False)
 
     # def _toggle_fullscreen(self):
     #     """ switch between full-screen and windowed mode """
@@ -220,16 +257,16 @@ class AlienInvasion:
             self.ship.moving_left = True
         elif event.key == pygame.K_a:
             self.ship.moving_left = True
-        elif event.key == pygame.K_UP:
-            self.ship.moving_up = True
-        elif event.key == pygame.K_w:
-            self.ship.moving_up = True
-        elif event.key == pygame.K_DOWN:
-            self.ship.moving_down = True
-        elif event.key == pygame.K_s:
-            self.ship.moving_down = True
-        elif event.key == pygame.K_f:
-            self._toggle_fullscreen()
+        # elif event.key == pygame.K_UP:
+        #     self.ship.moving_up = True
+        # elif event.key == pygame.K_w:
+        #     self.ship.moving_up = True
+        # elif event.key == pygame.K_DOWN:
+        #     self.ship.moving_down = True
+        # elif event.key == pygame.K_s:
+        #     self.ship.moving_down = True
+        # elif event.key == pygame.K_f:
+        #     self._toggle_fullscreen()
         elif event.key == pygame.K_ESCAPE:
             sys.exit()
         elif event.key == pygame.K_SPACE:
@@ -244,16 +281,19 @@ class AlienInvasion:
             self.ship.moving_left = False
         elif event.key == pygame.K_a:
             self.ship.moving_left = False
-        elif event.key == pygame.K_UP:
-            self.ship.moving_up = False
-        elif event.key == pygame.K_w:
-            self.ship.moving_up = False
-        elif event.key == pygame.K_DOWN:
-            self.ship.moving_down = False
-        elif event.key == pygame.K_s:
-            self.ship.moving_down = False
+        # elif event.key == pygame.K_UP:
+        #     self.ship.moving_up = False
+        # elif event.key == pygame.K_w:
+        #     self.ship.moving_up = False
+        # elif event.key == pygame.K_DOWN:
+        #     self.ship.moving_down = False
+        # elif event.key == pygame.K_s:
+        #     self.ship.moving_down = False
         elif event.key == pygame.K_SPACE:
             self.firing = False
+        elif event.key == pygame.K_RETURN:
+            self._start_game()
+            pygame.mouse.set_visible(False)
 
     def _update_screen(self):
         """ redraw the screen during each pass through the loop. """
